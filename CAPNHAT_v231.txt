@@ -1,0 +1,23 @@
+v231 — TÌM RA NGUYÊN NHÂN CRASH "chơi một lúc là crash"
+
+Bằng chứng (đo trực tiếp trên game của bạn, trước khi nó crash)
+---------------------------------------------------------------
+  RoleTrains  getAbilityPointMin=1   Max=6      ← số bình thường
+  RoleDrill   getAbilityPointMin=1   Max=6      ← số bình thường
+  RoleDiscovery getAbilityPointMin=-1173893056  ← KHÔNG phải số, là CON TRƠ (DynInt)
+
+Tức: hai dòng config RoleDiscovery.getAbilityPointMin/Max lưu con trỏ ở +0x20, nhưng tool cũ
+ghi số nguyên đề lên đó (chức năng "Đạo điểm tăng nhanh" có 2 dòng này). Ghi int đè con trỏ
+= phá object trong bảng conf. Bộ dọn rác của game (GC) quét bảng đó vài chục phút sau là gặp
+con trỏ rác => crash ở GameAssembly +0x214150 / 0x227960 / 0x24a51a (đúng các offset trong
+Event Log của bạn).
+
+Đã sửa
+------
+- Bỏ hẳn việc ghi RoleDiscovery (đạo điểm vẫn tăng nhờ RoleTrains + RoleDrill + victoryThink).
+- PatchConfKey tự TỪ CHỐI ghi nếu ô nhớ đang chứa con trỏ, và báo rõ trong log.
+- ConfKeyValue trả -1 thay vì trả rác khi gặp con trỏ.
+- Lệnh --feat chỉ ĐỌC, không bật/tắt nữa.
+
+Ghi chú: game vừa crash lúc 11:28:42 là do mình chạy lệnh thử --feat ngay trên game đang chạy
+(có bật/tắt đạo điểm) — lệnh đó chính là cái chạm vào RoleDiscovery. Xin lỗi bạn.
